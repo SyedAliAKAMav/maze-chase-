@@ -1,0 +1,10 @@
+const {test}=require('node:test');const a=require('node:assert/strict');const {MAP,Game,shortestStep,walkable,neighbours,key}=require('../engine.js');
+test('all pellets reachable via BFS',()=>{const g=new Game();for(const k of g.pellets.keys()){const [x,y]=k.split(',').map(Number);a.ok(shortestStep(g.player,{x,y}));}});
+test('BFS shortest path avoids walls',()=>{const map=['#####','#...#','#.#.#','#...#','#####'];a.deepEqual(shortestStep({x:1,y:1},{x:3,y:1},map),{x:2,y:1,dir:'right'});a.equal(shortestStep({x:1,y:1},{x:0,y:0},map),null);});
+test('direction buffer and wall checks',()=>{const g=new Game();g.setDirection('down');g.tick();a.equal(g.player.y,11);a.equal(g.player.x,9);a.ok(walkable(g.player.x,g.player.y));});
+test('pellets score only once',()=>{const g=new Game();g.tick();a.equal(g.score,10);a.equal(g.pellets.has('9,11'),false);});
+test('power pellet activates power mode',()=>{const g=new Game();g.player={x:2,y:1,dir:'left'};g.wanted='left';g.tick();a.equal(g.score,50);a.ok(g.power>0);});
+test('normal collision costs a life',()=>{const g=new Game();g.grace=0;g.player={x:8,y:9,dir:'right'};g.wanted='right';g.ghosts[0]={...g.ghosts[0],x:9,y:9};g.tick();a.equal(g.lives,2);});
+test('powered collision scores points',()=>{const g=new Game();g.grace=0;g.power=5;g.player={x:8,y:9,dir:'right'};g.wanted='right';g.ghosts[0]={...g.ghosts[0],x:9,y:9};g.tick();a.equal(g.lives,3);a.ok(g.score>=200);});
+test('clearing maze advances level',()=>{const g=new Game();g.pellets=new Map([['9,11','.']]);g.tick();a.equal(g.level,2);a.ok(g.pellets.size>100);});
+test('last life ends run',()=>{const g=new Game();g.lives=1;g.grace=0;g.player={x:8,y:9,dir:'right'};g.wanted='right';g.ghosts[0]={...g.ghosts[0],x:9,y:9};g.tick();a.equal(g.status,'lost');});
